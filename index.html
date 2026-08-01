@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>HCL Treatment Options — Interactive Timeline</title>
+<style>
+  :root{
+    --bg:#faf9f6; --surface:#ffffff; --ink:#1f1e1c; --ink2:#5f5e5a; --ink3:#8a8880;
+    --border:#e6e3db; --accent:#534ab7; --accent-bg:#eeedfe;
+    --chemo:#7F77DD; --antibody:#378ADD; --pill:#D85A30; --preg:#D4537E;
+    --breast:#1D9E75; --risk:#E24B4A; --risk2:#EF9F27; --milestone:#3B6D11;
+    --radius:10px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#1a1917; --surface:#242320; --ink:#f2f0ea; --ink2:#bdbbb2; --ink3:#8a8880;
+      --border:#3a3833; --accent:#a79ff0; --accent-bg:#2c2856; }
+  }
+  *{box-sizing:border-box;}
+  body{margin:0; background:var(--bg); color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",Helvetica,Arial,sans-serif;
+    line-height:1.6; padding:28px 20px 60px;}
+  .wrap{max-width:1000px; margin:0 auto;}
+  .topbar{display:flex; justify-content:space-between; align-items:flex-start; gap:16px; flex-wrap:wrap;}
+  h1{font-size:24px; font-weight:600; margin:0 0 4px;}
+  .sub{color:var(--ink2); font-size:14px; margin:0 0 24px;}
+  .langtoggle{display:flex; border:1px solid var(--border); border-radius:8px; overflow:hidden; flex:0 0 auto;}
+  .langtoggle button{font:inherit; font-size:13px; padding:7px 14px; border:none; background:var(--surface);
+    color:var(--ink2); cursor:pointer;}
+  .langtoggle button.on{background:var(--accent); color:#fff;}
+  .panel{background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:18px 20px;}
+  .controls{display:flex; flex-wrap:wrap; gap:22px 28px; align-items:flex-end; margin-bottom:22px;}
+  .ctrl label{display:block; font-size:12.5px; color:var(--ink2); margin-bottom:6px; font-weight:500;}
+  input[type=date]{font:inherit; font-size:14px; padding:8px 10px; border:1px solid var(--border);
+    border-radius:8px; background:var(--surface); color:var(--ink);}
+  input[type=range]{width:180px; vertical-align:middle; accent-color:var(--accent);}
+  .rangeval{font-size:13px; color:var(--ink); font-weight:600; margin-left:8px;}
+  .rangehint{font-size:11.5px; color:var(--ink3); margin-top:3px;}
+  button.btn{font:inherit; font-size:13px; padding:8px 14px; border:1px solid var(--border);
+    background:var(--surface); color:var(--ink); border-radius:8px; cursor:pointer;}
+  button.btn:hover{background:var(--bg);}
+
+  .axis{position:relative; height:20px; margin:6px 0 4px 150px;}
+  .axis span{position:absolute; transform:translateX(-50%); font-size:10.5px; color:var(--ink3); white-space:nowrap;}
+
+  .optrow{display:flex; align-items:flex-start; gap:0; padding:12px 0; border-top:1px solid var(--border);}
+  .optrow:first-of-type{border-top:none;}
+  .optlabel{width:150px; flex:0 0 150px; padding-right:12px; cursor:pointer;}
+  .optlabel .nm{font-size:13.5px; font-weight:600; line-height:1.3;}
+  .optlabel .badge{display:inline-block; margin-top:6px; font-size:11px; padding:2px 8px;
+    border-radius:20px; background:var(--accent-bg); color:var(--accent); font-weight:500;}
+  .optlabel .chev{font-size:11px; color:var(--ink3); margin-top:6px;}
+  .track{flex:1; min-width:0;}
+  .bars{position:relative; height:28px; border-radius:5px;
+    background-image:repeating-linear-gradient(90deg,var(--border) 0 1px,transparent 1px 10%);}
+  .bar{position:absolute; top:3px; height:22px; border-radius:4px; min-width:4px; cursor:pointer;
+    transition:filter .12s, outline .12s; outline:0 solid transparent;}
+  .bar:hover{filter:brightness(1.08);}
+  .bar.sel{outline:2px solid var(--ink); outline-offset:1px;}
+  .milestone{position:absolute; top:-4px; bottom:-16px; border-left:2px dashed var(--milestone); z-index:2;}
+  .mico{position:absolute; top:-20px; transform:translateX(-50%); font-size:15px; color:var(--milestone); z-index:3; cursor:help;}
+  .riskwrap{position:relative; height:9px; margin-top:5px;}
+  .risk{position:absolute; height:9px; border-radius:3px; opacity:.5; cursor:pointer;}
+  .risk:hover{opacity:.75;}
+  .dates{margin-top:10px; font-size:12px; color:var(--ink2);}
+  .dates b{color:var(--ink); font-weight:600;}
+
+  .detail{margin:6px 0 4px 150px; padding:14px 16px; background:var(--bg);
+    border:1px solid var(--border); border-radius:8px; font-size:13px;}
+  .detail h4{margin:0 0 6px; font-size:13px; color:var(--ink);}
+  .detail ul{margin:4px 0 12px; padding-left:18px; color:var(--ink2);}
+  .detail li{margin-bottom:4px;}
+  .detail .cols{display:grid; grid-template-columns:1fr 1fr; gap:0 24px;}
+  @media (max-width:640px){ .detail .cols{grid-template-columns:1fr;} }
+
+  .legend{display:flex; flex-wrap:wrap; gap:12px 18px; margin:18px 0 0; font-size:12px; color:var(--ink2);}
+  .legend span{display:flex; align-items:center; gap:6px;}
+  .sw{width:16px; height:10px; border-radius:2px;}
+
+  #tip{position:fixed; pointer-events:none; z-index:50; background:var(--ink); color:var(--bg);
+    font-size:12px; padding:6px 9px; border-radius:6px; max-width:260px; opacity:0; transition:opacity .1s;}
+  .foot{margin-top:26px; font-size:12px; color:var(--ink3); line-height:1.6;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div>
+      <h1 id="h1"></h1>
+      <p class="sub" id="sub"></p>
+    </div>
+    <div class="langtoggle">
+      <button id="btn-en" onclick="setLang('en')">English</button>
+      <button id="btn-zh" onclick="setLang('zh')">中文</button>
+      <button id="btn-ru" onclick="setLang('ru')">Русский</button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="controls">
+      <div class="ctrl">
+        <label for="startDate" id="lbl-start"></label>
+        <input type="date" id="startDate" />
+      </div>
+      <div class="ctrl">
+        <label for="opt2wait" id="lbl-o2"></label>
+        <input type="range" id="opt2wait" min="1" max="6" step="1" value="3" />
+        <span class="rangeval" id="opt2waitVal"></span>
+        <div class="rangehint" id="hint-o2"></div>
+      </div>
+      <div class="ctrl">
+        <label for="bfMonths" id="lbl-bf"></label>
+        <input type="range" id="bfMonths" min="0" max="12" step="1" value="6" />
+        <span class="rangeval" id="bfMonthsVal"></span>
+        <div class="rangehint" id="hint-bf"></div>
+      </div>
+      <div class="ctrl">
+        <button class="btn" id="btn-print" onclick="window.print()"></button>
+      </div>
+    </div>
+
+    <div class="axis" id="axis"></div>
+    <div id="options"></div>
+
+    <div class="legend" id="legend"></div>
+  </div>
+
+  <p class="foot" id="foot"></p>
+</div>
+
+<div id="tip"></div>
+
+<script>
+var TOTAL=610, MONTHS=20, LANG='en';
+
+var UI={
+  en:{
+    title:"HCL treatment options — interactive timeline",
+    sub:"Pick a start date, drag the sliders, and click any bar or option to see details. Dates update live. A planning aid — always confirm with your care team.",
+    start:"Treatment / pregnancy start date",
+    o2:"Option 2 — wait before pregnancy after treatment",
+    o2hint:"Your notes said \"a few months\" — adjust as your doctor advises",
+    bf:"Option 3 — breastfeeding length",
+    bfhint:"Delays when deferred HCL treatment begins",
+    print:"Print / save PDF",
+    mo:" mo",
+    legend:["Chemo / targeted therapy","Antibody infusions","Vemurafenib pills","Pregnancy","Breastfeeding","Risk window","◆ = pregnancy viable / baby due"],
+    why:"Why consider it", se:"Side effects & trade-offs", ask:"Questions for the doctor",
+    showD:"▸ show details", hideD:"▾ hide details",
+    foot:"Modeling notes: Option 1 treatment ~9 weeks with immunosuppression up to ~1 year and pregnancy ~6 months after cladribine. Option 2 vemurafenib 4 months, obinutuzumab (5 infusions) months 2–3.5; the pregnancy wait is the slider value. Option 3 assumes ~9 months pregnancy plus your chosen breastfeeding length before deferred HCL treatment. This is a personal reference, not medical advice.",
+    locale:"en-US"
+  },
+  zh:{
+    title:"毛细胞白血病治疗方案 — 互动时间线",
+    sub:"选择起始日期、拖动滑块，点击任意色条或方案查看详情。日期会实时更新。此为规划参考工具，请务必与医疗团队确认。",
+    start:"治疗 / 怀孕起始日期",
+    o2:"方案二 — 治疗后到怀孕的等待时间",
+    o2hint:"你的笔记写的是「几个月」— 请按医生建议调整",
+    bf:"方案三 — 母乳喂养时长",
+    bfhint:"会推迟延后进行的毛细胞白血病治疗的开始时间",
+    print:"打印 / 保存为 PDF",
+    mo:" 个月",
+    legend:["化疗 / 靶向治疗","抗体输注","维莫非尼口服药","怀孕","母乳喂养","风险期","◆ = 可怀孕 / 预产期"],
+    why:"选择理由", se:"副作用与权衡", ask:"给医生的问题",
+    showD:"▸ 展开详情", hideD:"▾ 收起详情",
+    foot:"模型说明：方案一治疗约 9 周，免疫抑制期最长约 1 年，克拉屈滨后约 6 个月可怀孕。方案二维莫非尼 4 个月，奥妥珠单抗（5 次输注）在第 2–3.5 个月；怀孕等待时间取滑块数值。方案三假设约 9 个月怀孕加上你选择的母乳喂养时长后再开始延后的治疗。此为个人参考，非医疗建议。",
+    locale:"zh-CN"
+  },
+  ru:{
+    title:"Варианты лечения ВКЛ — интерактивная временная шкала",
+    sub:"Выберите дату начала, двигайте ползунки и нажимайте на любую полосу или вариант, чтобы увидеть детали. Даты обновляются мгновенно. Это вспомогательный инструмент для планирования — всегда согласовывайте с вашей медицинской командой.",
+    start:"Дата начала лечения / беременности",
+    o2:"Вариант 2 — ожидание до беременности после лечения",
+    o2hint:"В ваших заметках было «несколько месяцев» — скорректируйте по совету врача",
+    bf:"Вариант 3 — длительность грудного вскармливания",
+    bfhint:"Отодвигает начало отложенного лечения ВКЛ",
+    print:"Печать / сохранить в PDF",
+    mo:" мес.",
+    legend:["Химио- / таргетная терапия","Инфузии антител","Таблетки вемурафениба","Беременность","Грудное вскармливание","Период риска","◆ = можно беременеть / срок родов"],
+    why:"Почему стоит рассмотреть", se:"Побочные эффекты и компромиссы", ask:"Вопросы врачу",
+    showD:"▸ показать детали", hideD:"▾ скрыть детали",
+    foot:"Примечания к модели: Вариант 1 — лечение ~9 недель, иммуносупрессия до ~1 года, беременность ~через 6 месяцев после кладрибина. Вариант 2 — вемурафениб 4 месяца, обинутузумаб (5 инфузий) на 2–3,5 месяце; срок ожидания до беременности задаётся ползунком. Вариант 3 предполагает ~9 месяцев беременности плюс выбранную вами длительность грудного вскармливания до начала отложенного лечения ВКЛ. Это личный справочный материал, а не медицинская рекомендация.",
+    locale:"ru-RU"
+  }
+};
+
+function opts(o2wait, bf){
+  var o2pregDay = 120 + o2wait*30.44;
+  var bfEnd = 274 + bf*30.44;
+  return [
+    {
+      id:1,
+      name:{en:"Cladribine + Rituximab", zh:"克拉屈滨 + 利妥昔单抗", ru:"Кладрибин + Ритуксимаб"},
+      badge:{en:"Most studied", zh:"研究最充分", ru:"Наиболее изучен"},
+      bars:[
+        {n:{en:"Cladribine",zh:"克拉屈滨",ru:"Кладрибин"}, d:{en:"1 pill daily for 1 week",zh:"每日 1 次，连续 1 周",ru:"1 раз в день в течение 1 недели"}, s:0, e:7, c:"var(--chemo)"},
+        {n:{en:"Rituximab",zh:"利妥昔单抗",ru:"Ритуксимаб"}, d:{en:"Once-weekly infusion × 8 weeks",zh:"每周输注 1 次，共 8 周",ru:"Инфузия раз в неделю × 8 недель"}, s:7, e:63, c:"var(--antibody)"}
+      ],
+      risk:{n:{en:"Immunosuppressed",zh:"免疫抑制",ru:"Иммуносупрессия"}, d:{en:"Higher infection risk, up to ~1 year",zh:"感染风险升高，最长约 1 年",ru:"Повышенный риск инфекций, до ~1 года"}, s:0, e:365, c:"var(--risk)"},
+      milestones:[{n:{en:"Pregnancy viable — ~6 months after cladribine",zh:"可怀孕 — 克拉屈滨后约 6 个月",ru:"Можно беременеть — ~через 6 месяцев после кладрибина"}, d:189}],
+      keydates:function(f,ad){return LANG==='en'
+        ? "Treatment <b>"+f(ad(0))+" → "+f(ad(63))+"</b> · immunosuppression eases ~<b>"+f(ad(365))+"</b> · pregnancy viable ~<b>"+f(ad(189))+"</b>"
+        : LANG==='zh'
+        ? "治疗 <b>"+f(ad(0))+" → "+f(ad(63))+"</b> · 免疫抑制约<b>"+f(ad(365))+"</b>缓解 · 约<b>"+f(ad(189))+"</b>可怀孕"
+        : "Лечение <b>"+f(ad(0))+" → "+f(ad(63))+"</b> · иммуносупрессия спадает ~<b>"+f(ad(365))+"</b> · можно беременеть ~<b>"+f(ad(189))+"</b>";},
+      detail:{
+        why:{en:["More studied, longer track record","~97% complete response","Long, well-documented remission"],
+             zh:["研究更充分，临床经验更长","约 97% 完全缓解","缓解期长且有充分文献记录"],
+             ru:["Более изучен, длительный опыт применения","~97% полный ответ","Длительная, хорошо задокументированная ремиссия"]},
+        se:{en:["Prolonged immunosuppression, up to ~1 year","Low neutrophils → higher infection risk","Infections are the main serious side effect","Fatigue during recovery"],
+            zh:["免疫抑制持续，最长约 1 年","中性粒细胞降低 → 感染风险升高","感染是主要的严重副作用","恢复期会有疲劳"],
+            ru:["Длительная иммуносупрессия, до ~1 года","Низкие нейтрофилы → повышенный риск инфекций","Инфекции — основной серьёзный побочный эффект","Утомляемость в период восстановления"]},
+        ask:{en:["Where do I fall on the infection-risk spectrum?","How is immunosuppression monitored?","Relapse timeline and next options?"],
+             zh:["我的感染风险处于什么程度？","如何监测免疫抑制？","复发时间及后续方案？"],
+             ru:["Каков мой уровень риска инфекций?","Как отслеживается иммуносупрессия?","Сроки рецидива и дальнейшие варианты?"]}
+      }
+    },
+    {
+      id:2,
+      name:{en:"Vemurafenib + Obinutuzumab", zh:"维莫非尼 + 奥妥珠单抗", ru:"Вемурафениб + Обинутузумаб"},
+      badge:{en:"Newest", zh:"最新", ru:"Новейший"},
+      bars:[
+        {n:{en:"Vemurafenib",zh:"维莫非尼",ru:"Вемурафениб"}, d:{en:"2 pills daily (480mg, medium dose) × 4 months",zh:"每日 2 片（480mg，中剂量），共 4 个月",ru:"2 таблетки в день (480 мг, средняя доза) × 4 месяца"}, s:0, e:120, c:"var(--pill)"},
+        {n:{en:"Obinutuzumab",zh:"奥妥珠单抗",ru:"Обинутузумаб"}, d:{en:"5 infusions: 3 weekly, skip a week, then 2 every 4 weeks",zh:"共 5 次输注：先每周 3 次，停 1 周，再每 4 周 1 次共 2 次",ru:"5 инфузий: 3 еженедельно, пропуск недели, затем 2 каждые 4 недели"}, s:30, e:100, c:"var(--antibody)"}
+      ],
+      risk:{n:{en:"Elevated skin-cancer risk",zh:"皮肤癌风险升高",ru:"Повышенный риск рака кожи"}, d:{en:"~24% (treatable); during and after treatment",zh:"约 24%（可治疗）；治疗期间及之后",ru:"~24% (лечится); во время и после лечения"}, s:0, e:230, c:"var(--risk2)"},
+      milestones:[{n:{en:"Pregnancy viable — a few months after treatment",zh:"可怀孕 — 治疗后几个月",ru:"Можно беременеть — через несколько месяцев после лечения"}, d:o2pregDay}],
+      keydates:function(f,ad){return LANG==='en'
+        ? "Vemurafenib <b>"+f(ad(0))+" → "+f(ad(120))+"</b> · obinutuzumab <b>"+f(ad(30))+" → "+f(ad(100))+"</b> (5 infusions) · pregnancy viable ~<b>"+f(ad(o2pregDay))+"</b>"
+        : LANG==='zh'
+        ? "维莫非尼 <b>"+f(ad(0))+" → "+f(ad(120))+"</b> · 奥妥珠单抗 <b>"+f(ad(30))+" → "+f(ad(100))+"</b>（5 次输注）· 约<b>"+f(ad(o2pregDay))+"</b>可怀孕"
+        : "Вемурафениб <b>"+f(ad(0))+" → "+f(ad(120))+"</b> · обинутузумаб <b>"+f(ad(30))+" → "+f(ad(100))+"</b> (5 инфузий) · можно беременеть ~<b>"+f(ad(o2pregDay))+"</b>";},
+      detail:{
+        why:{en:["Possibly reaches remission sooner","Chemo-free (targeted therapy)","~90% complete response"],
+             zh:["可能更快达到缓解","无化疗（靶向治疗）","约 90% 完全缓解"],
+             ru:["Возможно, ремиссия наступит быстрее","Без химиотерапии (таргетная терапия)","~90% полный ответ"]},
+        se:{en:["Skin cancer risk ~24% — needs dermatology checks","Fatigue and noticeable hair loss","Rash, joint pain, sun sensitivity","Long-term safety data still limited (newer)"],
+            zh:["皮肤癌风险约 24% — 需定期皮肤科检查","疲劳及明显脱发","皮疹、关节痛、光敏感","长期安全性数据仍有限（较新）"],
+            ru:["Риск рака кожи ~24% — нужны осмотры дерматолога","Утомляемость и заметное выпадение волос","Сыпь, боли в суставах, светочувствительность","Долгосрочных данных по безопасности пока мало (новее)"]},
+        ask:{en:["Confirmed BRAF V600E mutation? (required for vemurafenib)","Skin-cancer monitoring plan and how long risk lasts?","Does hair grow back after treatment?"],
+             zh:["是否已确认 BRAF V600E 突变？（使用维莫非尼的前提）","皮肤癌监测计划及风险持续多久？","治疗后头发会重新长出吗？"],
+             ru:["Подтверждена ли мутация BRAF V600E? (необходима для вемурафениба)","План контроля рака кожи и как долго сохраняется риск?","Отрастают ли волосы после лечения?"]}
+      }
+    },
+    {
+      id:3,
+      name:{en:"Interferon now, treat HCL later", zh:"先用干扰素，稍后治疗白血病", ru:"Интерферон сейчас, лечение ВКЛ позже"},
+      badge:{en:"Pregnancy-first", zh:"怀孕优先", ru:"Беременность в приоритете"},
+      bars:[
+        {n:{en:"Pregnancy",zh:"怀孕",ru:"Беременность"}, d:{en:"On interferon to control platelets",zh:"用干扰素控制血小板",ru:"На интерфероне для контроля тромбоцитов"}, s:0, e:274, c:"var(--preg)"},
+        {n:{en:"Breastfeeding",zh:"母乳喂养",ru:"Грудное вскармливание"}, d:{en:"Chosen length before treatment",zh:"治疗前所选的时长",ru:"Выбранная длительность до лечения"}, s:274, e:bfEnd, c:"var(--breast)"},
+        {n:{en:"HCL treatment (deferred)",zh:"毛细胞白血病治疗（延后）",ru:"Лечение ВКЛ (отложенное)"}, d:{en:"Full treatment begins after breastfeeding",zh:"母乳喂养结束后开始完整治疗",ru:"Полное лечение начинается после грудного вскармливания"}, s:bfEnd, e:bfEnd+120, c:"var(--chemo)"}
+      ],
+      risk:{n:{en:"Low-platelet risk persists",zh:"血小板偏低风险持续",ru:"Риск низких тромбоцитов сохраняется"}, d:{en:"Interferon controls platelets; HCL untreated",zh:"干扰素控制血小板；白血病未治疗",ru:"Интерферон контролирует тромбоциты; ВКЛ не лечится"}, s:0, e:bfEnd, c:"var(--risk)"},
+      milestones:[{n:{en:"Baby due — ~9 months",zh:"预产期 — 约 9 个月",ru:"Срок родов — ~9 месяцев"}, d:274}],
+      keydates:function(f,ad){return LANG==='en'
+        ? "Pregnant now → baby due ~<b>"+f(ad(274))+"</b> · breastfeeding through ~<b>"+f(ad(bfEnd))+"</b> · HCL treatment starts ~<b>"+f(ad(bfEnd))+"</b>"
+        : LANG==='zh'
+        ? "现在怀孕 → 预产期约<b>"+f(ad(274))+"</b> · 母乳喂养至约<b>"+f(ad(bfEnd))+"</b> · 约<b>"+f(ad(bfEnd))+"</b>开始白血病治疗"
+        : "Беременность сейчас → срок родов ~<b>"+f(ad(274))+"</b> · грудное вскармливание до ~<b>"+f(ad(bfEnd))+"</b> · лечение ВКЛ начинается ~<b>"+f(ad(bfEnd))+"</b>";},
+      detail:{
+        why:{en:["Get pregnant now, treat HCL later","Interferon is the standard choice in pregnancy","Documented healthy pregnancies on interferon"],
+             zh:["先怀孕，稍后再治疗白血病","干扰素是孕期的标准选择","有干扰素下健康怀孕的文献记录"],
+             ru:["Забеременеть сейчас, лечить ВКЛ позже","Интерферон — стандартный выбор при беременности","Задокументированы здоровые беременности на интерфероне"]},
+        se:{en:["Usually only partial remission — manages, not cures","Low platelets → bleeding & delivery complications","Interferon causes flu-like symptoms (aches, fatigue)","HCL remains untreated during this time"],
+            zh:["通常只能部分缓解 — 控制而非治愈","血小板偏低 → 出血及分娩并发症","干扰素引起流感样症状（酸痛、疲劳）","此期间白血病未接受治疗"],
+            ru:["Обычно только частичная ремиссия — контроль, а не излечение","Низкие тромбоциты → кровотечения и осложнения родов","Интерферон вызывает гриппоподобные симптомы (ломота, утомляемость)","ВКЛ остаётся без лечения в этот период"]},
+        ask:{en:["How low are my platelets, and how much can interferon raise them?","Bleeding / delivery risk if platelets stay low?","How long can HCL treatment safely be deferred?"],
+             zh:["我的血小板有多低？干扰素能提升多少？","若血小板持续偏低，出血 / 分娩风险如何？","白血病治疗最多能安全延后多久？"],
+             ru:["Насколько низки мои тромбоциты и насколько интерферон может их поднять?","Риск кровотечения / осложнений родов при низких тромбоцитах?","Как долго можно безопасно откладывать лечение ВКЛ?"]}
+      }
+    }
+  ];
+}
+
+var expanded={}, selBar=null;
+function addDays(b,d){var x=new Date(b);x.setDate(x.getDate()+Math.round(d));return x;}
+function fmt(dt){return dt.toLocaleDateString(UI[LANG].locale,{year:'numeric',month:'short',day:'numeric'});}
+function fmtS(dt){return dt.toLocaleDateString(UI[LANG].locale,{month:'short',day:'numeric'});}
+function pct(d){return d/TOTAL*100;}
+
+var tip=document.getElementById('tip');
+function showTip(e,html){tip.innerHTML=html;tip.style.opacity=1;moveTip(e);}
+function moveTip(e){var x=e.clientX+14,y=e.clientY+14;
+  if(x+260>window.innerWidth)x=e.clientX-tip.offsetWidth-14;
+  tip.style.left=x+'px';tip.style.top=y+'px';}
+function hideTip(){tip.style.opacity=0;}
+
+function START(){var v=document.getElementById('startDate').value;return v?new Date(v+"T00:00:00"):new Date();}
+
+function buildAxis(start){
+  var ax=document.getElementById('axis');ax.innerHTML="";
+  for(var m=0;m<=MONTHS;m+=2){
+    var s=document.createElement('span');
+    s.style.left=(m/MONTHS*100)+'%';
+    s.textContent=fmtS(addDays(start,m*30.44));
+    ax.appendChild(s);
+  }
+}
+
+function applyUI(){
+  var t=UI[LANG];
+  document.getElementById('h1').textContent=t.title;
+  document.getElementById('sub').textContent=t.sub;
+  document.getElementById('lbl-start').textContent=t.start;
+  document.getElementById('lbl-o2').textContent=t.o2;
+  document.getElementById('hint-o2').textContent=t.o2hint;
+  document.getElementById('lbl-bf').textContent=t.bf;
+  document.getElementById('hint-bf').textContent=t.bfhint;
+  document.getElementById('btn-print').textContent=t.print;
+  document.getElementById('foot').textContent=t.foot;
+  document.getElementById('btn-en').className=(LANG==='en'?'on':'');
+  document.getElementById('btn-zh').className=(LANG==='zh'?'on':'');
+  document.getElementById('btn-ru').className=(LANG==='ru'?'on':'');
+  document.documentElement.lang=LANG;
+  var cols=[["var(--chemo)",0],["var(--antibody)",0],["var(--pill)",0],["var(--preg)",0],["var(--breast)",0],["var(--risk)",1],[null,2]];
+  var lg=document.getElementById('legend');lg.innerHTML="";
+  t.legend.forEach(function(txt,i){
+    var sp=document.createElement('span');
+    if(cols[i][0]!==null){
+      var h=cols[i][1]===1?8:10;
+      sp.innerHTML='<span class="sw" style="height:'+h+'px;background:'+cols[i][0]+'"></span>'+txt;
+    } else { sp.textContent=txt; }
+    lg.appendChild(sp);
+  });
+}
+
+function render(){
+  var start=START();
+  var o2=+document.getElementById('opt2wait').value;
+  var bf=+document.getElementById('bfMonths').value;
+  document.getElementById('opt2waitVal').textContent=o2+UI[LANG].mo;
+  document.getElementById('bfMonthsVal').textContent=bf+UI[LANG].mo;
+  buildAxis(start);
+  var data=opts(o2,bf);
+  var box=document.getElementById('options');box.innerHTML="";
+  var ad=function(d){return addDays(start,d);};
+  var L=LANG;
+
+  data.forEach(function(o){
+    var row=document.createElement('div');row.className='optrow';
+
+    var lab=document.createElement('div');lab.className='optlabel';
+    lab.innerHTML='<div class="nm">'+o.name[L]+'</div><div class="badge">'+o.badge[L]+'</div>'+
+      '<div class="chev">'+(expanded[o.id]?UI[L].hideD:UI[L].showD)+'</div>';
+    lab.onclick=function(){expanded[o.id]=!expanded[o.id];render();};
+
+    var track=document.createElement('div');track.className='track';
+    var bars=document.createElement('div');bars.className='bars';
+    o.bars.forEach(function(b,bi){
+      var el=document.createElement('div');el.className='bar';
+      var key=o.id+'-'+bi;
+      if(selBar===key)el.className+=' sel';
+      el.style.left=pct(b.s)+'%';el.style.width=(pct(b.e)-pct(b.s))+'%';el.style.background=b.c;
+      el.onmousemove=function(e){showTip(e,'<b>'+b.n[L]+'</b><br>'+b.d[L]+'<br>'+fmtS(ad(b.s))+' → '+fmtS(ad(b.e)));};
+      el.onmouseleave=hideTip;
+      el.onclick=function(ev){ev.stopPropagation();selBar=(selBar===key?null:key);render();};
+      bars.appendChild(el);
+    });
+    o.milestones.forEach(function(m){
+      var line=document.createElement('div');line.className='milestone';line.style.left=pct(m.d)+'%';
+      var ic=document.createElement('div');ic.className='mico';ic.style.left=pct(m.d)+'%';ic.textContent='◆';
+      ic.onmousemove=function(e){showTip(e,'<b>'+m.n[L]+'</b><br>'+fmt(ad(m.d)));};
+      ic.onmouseleave=hideTip;
+      bars.appendChild(line);bars.appendChild(ic);
+    });
+
+    var rw=document.createElement('div');rw.className='riskwrap';
+    var rk=document.createElement('div');rk.className='risk';
+    rk.style.left=pct(o.risk.s)+'%';rk.style.width=(pct(o.risk.e)-pct(o.risk.s))+'%';rk.style.background=o.risk.c;
+    rk.onmousemove=function(e){showTip(e,'<b>'+o.risk.n[L]+'</b><br>'+o.risk.d[L]+'<br>→ '+fmtS(ad(o.risk.e)));};
+    rk.onmouseleave=hideTip;
+    rw.appendChild(rk);
+
+    var dt=document.createElement('div');dt.className='dates';dt.innerHTML=o.keydates(fmtS,ad);
+
+    track.appendChild(bars);track.appendChild(rw);track.appendChild(dt);
+    row.appendChild(lab);row.appendChild(track);
+    box.appendChild(row);
+
+    if(expanded[o.id]){
+      var d=document.createElement('div');d.className='detail';
+      var li=function(a){return a.map(function(x){return '<li>'+x+'</li>';}).join('');};
+      d.innerHTML='<div class="cols"><div><h4>'+UI[L].why+'</h4><ul>'+li(o.detail.why[L])+'</ul>'+
+        '<h4>'+UI[L].se+'</h4><ul>'+li(o.detail.se[L])+'</ul></div>'+
+        '<div><h4>'+UI[L].ask+'</h4><ul>'+li(o.detail.ask[L])+'</ul></div></div>';
+      box.appendChild(d);
+    }
+  });
+}
+
+function setLang(l){LANG=l;applyUI();render();}
+
+(function init(){
+  var t=new Date();t.setDate(t.getDate()+14);
+  document.getElementById('startDate').value=t.toISOString().slice(0,10);
+  ['startDate','opt2wait','bfMonths'].forEach(function(id){
+    document.getElementById(id).addEventListener('input',render);
+  });
+  applyUI();
+  render();
+})();
+</script>
+</body>
+</html>
