@@ -80,6 +80,24 @@
   #tip{position:fixed; pointer-events:none; z-index:50; background:var(--ink); color:var(--bg);
     font-size:12px; padding:6px 9px; border-radius:6px; max-width:260px; opacity:0; transition:opacity .1s;}
   .foot{margin-top:26px; font-size:12px; color:var(--ink3); line-height:1.6;}
+
+  @media (max-width:640px){
+    body{padding:18px 13px 48px;}
+    h1{font-size:20px;}
+    .sub{font-size:13px;}
+    .controls{gap:16px 20px;}
+    input[type=range]{width:100%; max-width:260px;}
+    .axis{margin-left:0;}
+    .axis span{font-size:9.5px;}
+    .optrow{flex-direction:column; padding:16px 0;}
+    .optlabel{width:auto; flex:none; padding-right:0; margin-bottom:12px;
+      display:flex; align-items:center; gap:10px; flex-wrap:wrap;}
+    .optlabel .nm{font-size:14.5px;}
+    .optlabel .badge{margin-top:0;}
+    .optlabel .chev{margin-top:0; margin-left:auto;}
+    .detail{margin-left:0;}
+    .dates{font-size:12.5px;}
+  }
 </style>
 </head>
 <body>
@@ -290,7 +308,8 @@ function START(){var v=document.getElementById('startDate').value;return v?new D
 
 function buildAxis(start){
   var ax=document.getElementById('axis');ax.innerHTML="";
-  for(var m=0;m<=MONTHS;m+=2){
+  var step=window.innerWidth<640?4:2;
+  for(var m=0;m<=MONTHS;m+=step){
     var s=document.createElement('span');
     s.style.left=(m/MONTHS*100)+'%';
     s.textContent=fmtS(addDays(start,m*30.44));
@@ -312,7 +331,7 @@ function applyUI(){
   document.getElementById('btn-en').className=(LANG==='en'?'on':'');
   document.getElementById('btn-zh').className=(LANG==='zh'?'on':'');
   document.getElementById('btn-ru').className=(LANG==='ru'?'on':'');
-  document.documentElement.lang=LANG;
+  document.documentElement.lang=(LANG==='zh'?'zh-Hans':LANG);
   var cols=[["var(--chemo)",0],["var(--antibody)",0],["var(--pill)",0],["var(--preg)",0],["var(--breast)",0],["var(--risk)",1],[null,2]];
   var lg=document.getElementById('legend');lg.innerHTML="";
   t.legend.forEach(function(txt,i){
@@ -397,6 +416,8 @@ function setLang(l){LANG=l;applyUI();render();}
   ['startDate','opt2wait','bfMonths'].forEach(function(id){
     document.getElementById(id).addEventListener('input',render);
   });
+  var rt;
+  window.addEventListener('resize',function(){clearTimeout(rt);rt=setTimeout(render,120);});
   applyUI();
   render();
 })();
